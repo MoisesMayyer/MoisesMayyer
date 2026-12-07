@@ -118,3 +118,15 @@ tornando a rotação pouco perceptível. A nova saída anima 244 caracteres do d
 e 28 partículas. O arquivo publicado foi inspecionado e continha CSS e SMIL;
 a revisão nova foi validada estruturalmente, mas ainda precisa ser publicada e
 conferida como imagem no perfil. Não foi realizado commit ou push automático.
+
+## Endereço do SVG no perfil
+
+O README aponta para o SVG do commit `7254954c75185777b3585d4ef99a976e5b675fdb`,
+que contém as 272 animações. Na verificação, o endereço baseado em `main` ainda
+entregava a versão anterior (28 animações), enquanto o endereço do commit
+entregava a nova versão. Acrescentar um parâmetro de versão à URL não resolveu
+na verificação. O endereço imutável evita essa divergência de cache.
+
+Ao regenerar e publicar uma nova arte, atualize também o SHA no endereço da
+imagem do README para o commit que contém o novo SVG. Regenerar o arquivo local
+não atualiza automaticamente uma URL fixada em um commit anterior.
