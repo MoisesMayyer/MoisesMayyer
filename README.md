@@ -1,6 +1,6 @@
 <img src="https://raw.githubusercontent.com/MoisesMayyer/MoisesMayyer/7254954c75185777b3585d4ef99a976e5b675fdb/assets/black-hole.svg" alt="Animated ASCII black hole with an inclined accretion disk" width="320" height="200" align="right" />
 
-# Moises Mayer
+### Moises Mayer
 
 <img src="https://img.shields.io/static/v1?label=Overview&message=MoisesMayyer&color=000000&style=for-the-badge&logo=GitHub&logoColor=white" alt="MoisesMayyer's GitHub" />
 
