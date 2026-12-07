@@ -45,8 +45,9 @@ retângulo de fundo, preservando a transparência inclusive no centro.
 
 O brilho é convertido em caracteres `.,:;=+*#@`, ocupação de células e opacidade.
 Uma onda CSS de opacidade, defasada pelo ângulo orbital, faz a luminosidade
-percorrer a textura. As posições das células não mudam; partículas adicionais
-percorrem elipses via SMIL. As elipses usam 16 segmentos cúbicos de Hermite,
+percorrer a textura, com variação de 65% a 100%. Parte dos caracteres do disco
+agora percorre órbitas elípticas via SMIL, além das partículas adicionais.
+O anel e os arcos mantêm a silhueta. As elipses usam 8 segmentos cúbicos de Hermite,
 com posição e tangente coincidentes na junção final. As velocidades relativas
 seguem uma aproximação proporcional a `r^(-3/2)`, arredondada para um número
 inteiro de voltas por ciclo global. Isso fecha as órbitas e as ondas no mesmo ciclo.
@@ -77,7 +78,8 @@ O SVG é carregado como `<img>`; não há JavaScript, fontes remotas, dependênc
 Python externas ou serviços adicionais. CSS e SMIL ficam dentro da imagem.
 Os atributos estáticos desenham uma composição completa quando animações não
 são executadas. Com `prefers-reduced-motion: reduce`, a textura fica imóvel e
-as partículas animadas são escondidas, mantendo o disco estático.
+as partículas animadas são escondidas e os caracteres móveis são substituídos
+por cópias estáticas, mantendo o disco completo.
 
 A cor é escolhida por `prefers-color-scheme` dentro do SVG. Isso depende do
 esquema informado pelo navegador/elemento pai; configurações que forçam um tema
@@ -99,7 +101,7 @@ resultado. Sem commit/push, o perfil remoto continua exibindo o GIF antigo.
 - Curvas fechadas e tangentes de junção verificadas numericamente.
 - Renderização estática verificada com librsvg nos dois tons de tinta sobre fundos claro/escuro.
 - Transparência e ausência de scripts/recursos externos verificadas.
-- SVG padrão: aproximadamente 51 KB; o tamanho exato aparece ao regenerar.
+- SVG padrão: aproximadamente 155 KB; o tamanho exato aparece ao regenerar.
 - Firefox disponível no ambiente encerrou com código 139 no modo headless;
   Chromium e Playwright não estão disponíveis para uma validação automatizada.
   Fluidez em navegador e renderização como `<img>` no GitHub **ainda não foram confirmadas**.
@@ -108,3 +110,11 @@ Para finalizar a revisão visual, abra o SVG como imagem em um HTML local no
 Firefox e Chromium, nos dois temas. Observe pelo menos um ciclo de 24 segundos,
 a passagem pela sombra, o fechamento do movimento e a preferência de movimento
 reduzido. Após publicação autorizada, confira o README no próprio GitHub.
+
+## Correção de movimento
+
+A versão anterior mantinha o disco imóvel e variava o brilho em apenas 5%,
+tornando a rotação pouco perceptível. A nova saída anima 244 caracteres do disco
+e 28 partículas. O arquivo publicado foi inspecionado e continha CSS e SMIL;
+a revisão nova foi validada estruturalmente, mas ainda precisa ser publicada e
+conferida como imagem no perfil. Não foi realizado commit ou push automático.

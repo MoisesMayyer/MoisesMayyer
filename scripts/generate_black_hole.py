@@ -63,7 +63,7 @@ def intensity(x: float, y: float, config: Config) -> tuple[float, float]:
 
 
 def texture(config: Config) -> str:
-    """Place fixed ASCII cells; phase-shifted opacity waves suggest rotating gas."""
+    """Keep the lensed silhouette while advecting disk glyphs along closed orbits."""
     rng = random.Random(config.seed)
     scale = min(config.width / 2.16, config.height / 1.38)
     spacing = config.width / config.density
@@ -81,9 +81,20 @@ def texture(config: Config) -> str:
             glyph = glyphs[min(len(glyphs) - 1, int(brightness * len(glyphs)))]
             phase = int((azimuth % tau) / tau * 16) % 16
             level = min(3, int(brightness * 4))
+            # Move disk glyphs, preserving the static ring and lensed arcs.
+            angle = radians(13)
+            u, v = x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle)
+            radius = hypot(u, v / cos(radians(config.inclination)))
+            flowing = 0.40 < radius < 0.98 and hypot(u, v) > 0.28 and (column + row) % 2 == 0
+            motion = orbital_animation(radius, azimuth, config) if flowing else ''
+            css_class = ' class="flow"' if flowing else ''
             buckets.setdefault((phase, level), []).append(
-                f'<text x="{px:.1f}" y="{py:.1f}">{escape(glyph)}</text>'
+                f'<text{css_class} x="{px:.1f}" y="{py:.1f}">{escape(glyph)}{motion}</text>'
             )
+            if flowing:
+                buckets[(phase, level)].append(
+                    f'<text class="still" x="{px:.1f}" y="{py:.1f}">{escape(glyph)}</text>'
+                )
     return ''.join(
         f'<g class="gas p{phase}" opacity="{0.88 + level * 0.04:.2f}">' + ''.join(cells) + '</g>'
         for (phase, level), cells in sorted(buckets.items())
@@ -97,39 +108,46 @@ def orbit(radius: float, angle: float, config: Config) -> tuple[float, float]:
     return config.width / 2 + scale * x, config.height / 2 + scale * y
 
 
+def orbital_animation(radius: float, phase: float, config: Config) -> str:
+    """Closed motion shared by disk glyphs and foreground particles."""
+    # Kepler-inspired differential speeds, quantized for exact scene closure.
+    turns = max(1, round(config.speed * (0.8 / radius) ** 1.5))
+    period = config.duration / turns
+    start_x, start_y = orbit(radius, phase, config)
+    # Cubic Hermite approximation: C1-continuous at every join, including closure.
+    segments = 8
+    step = tau / segments
+    points = [orbit(radius, phase + step * n, config) for n in range(segments)]
+    tangents = []
+    for n in range(segments):
+        a = phase + n * step
+        dx, dy = rotate(-radius * sin(a), radius * cos(a) * cos(radians(config.inclination)))
+        scale = min(config.width / 2.16, config.height / 1.38)
+        tangents.append((dx * scale * step / 3, dy * scale * step / 3))
+    path = 'M0 0'
+    for n in range(segments):
+        p, q = points[n], points[(n + 1) % segments]
+        a, b = tangents[n], tangents[(n + 1) % segments]
+        values = (p[0] + a[0] - start_x, p[1] + a[1] - start_y,
+                  q[0] - b[0] - start_x, q[1] - b[1] - start_y,
+                  q[0] - start_x, q[1] - start_y)
+        path += 'C' + ' '.join(f'{v:.2f}' for v in values)
+    return (
+        f'<animateMotion dur="{period:.9f}s" repeatCount="indefinite" '
+        f'calcMode="linear" path="{path}"/>'
+    )
+
+
 def particles(config: Config) -> str:
     """Closed cubic ellipses; integer turns make the complete scene periodic."""
     rng = random.Random(config.seed + 1)
     elements = []
     for index in range(config.particles):
         radius, phase = rng.uniform(0.42, 0.94), rng.uniform(0, tau)
-        # Kepler-inspired differential speeds, quantized for exact scene closure.
-        turns = max(1, round(config.speed * (0.8 / radius) ** 1.5))
-        period = config.duration / turns
         start_x, start_y = orbit(radius, phase, config)
-        # Cubic Hermite approximation: C1-continuous at every join, including closure.
-        segments = 16
-        step = tau / segments
-        points = [orbit(radius, phase + step * n, config) for n in range(segments)]
-        tangents = []
-        for n in range(segments):
-            a = phase + n * step
-            dx, dy = rotate(-radius * sin(a), radius * cos(a) * cos(radians(config.inclination)))
-            scale = min(config.width / 2.16, config.height / 1.38)
-            tangents.append((dx * scale * step / 3, dy * scale * step / 3))
-        path = 'M0 0'
-        for n in range(segments):
-            p, q = points[n], points[(n + 1) % segments]
-            a, b = tangents[n], tangents[(n + 1) % segments]
-            values = (p[0] + a[0] - start_x, p[1] + a[1] - start_y,
-                      q[0] - b[0] - start_x, q[1] - b[1] - start_y,
-                      q[0] - start_x, q[1] - start_y)
-            path += 'C' + ' '.join(f'{v:.2f}' for v in values)
         elements.append(
             f'<text x="{start_x:.2f}" y="{start_y:.2f}" opacity="1">'
-            f'{escape(".:+*"[index % 4])}<animateMotion dur="{period:.9f}s" '
-            f'repeatCount="indefinite" calcMode="spline" keyTimes="0;1" '
-            f'keySplines="0.333333 0.333333 0.666667 0.666667" path="{path}"/></text>'
+            f'{escape(".:+*"[index % 4])}{orbital_animation(radius, phase, config)}</text>'
         )
     return ''.join(elements)
 
@@ -145,10 +163,11 @@ def generate(config: Config) -> str:
         'text{fill:var(--ink);font-family:ui-monospace,"DejaVu Sans Mono",monospace;'
         f'font-size:{config.width / config.density * 1.45:.2f}px;text-anchor:middle;'
         'dominant-baseline:central;font-weight:900}'
+        '.still{display:none}'
         f'.gas{{animation:drift {period:.9f}s ease-in-out infinite}}'
-        '@keyframes drift{0%,100%{fill-opacity:.95}50%{fill-opacity:1}}'
+        '@keyframes drift{0%,100%{fill-opacity:.65}50%{fill-opacity:1}}'
         + ''.join(f'.p{i}{{animation-delay:{-period * i / 16:.9f}s}}' for i in range(16))
-        + '@media(prefers-reduced-motion:reduce){.gas{animation:none}.orbit{display:none}}'
+        + '@media(prefers-reduced-motion:reduce){.gas{animation:none}.orbit,.flow{display:none}.still{display:inline}}'
     )
     # Even-odd clipping removes the center without painting any background.
     clip = (f'M0 0H{config.width}V{config.height}H0Z '
