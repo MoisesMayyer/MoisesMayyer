@@ -29,6 +29,8 @@ class Config:
     duration: float = 24.0
     light: str = '#000000'
     dark: str = '#ffffff'
+    palette_light: str = '#a13e1a,#bf650e,#856014'
+    palette_dark: str = '#c95726,#ff9f43,#ffe4b5'
     seed: int = 2077
 
 
@@ -62,6 +64,13 @@ def intensity(x: float, y: float, config: Config) -> tuple[float, float]:
     return min(1.0, disk + arc + ring), azimuth
 
 
+def color_class(x: float, y: float, brightness: float) -> str:
+    """Choose discrete warm ink colors without changing geometry or intensity."""
+    if hypot(x, y) < 0.266:
+        return 'ring'
+    return 'tone2' if brightness > 0.85 else 'tone1' if brightness > 0.4 else 'tone0'
+
+
 def texture(config: Config) -> str:
     """Keep the lensed silhouette while advecting disk glyphs along closed orbits."""
     rng = random.Random(config.seed)
@@ -87,13 +96,14 @@ def texture(config: Config) -> str:
             radius = hypot(u, v / cos(radians(config.inclination)))
             flowing = 0.40 < radius < 0.98 and hypot(u, v) > 0.28 and (column + row) % 2 == 0
             motion = orbital_animation(radius, azimuth, config) if flowing else ''
-            css_class = ' class="flow"' if flowing else ''
+            tone = color_class(x, y, brightness)
+            css_class = f' class="{tone}{" flow" if flowing else ""}"'
             buckets.setdefault((phase, level), []).append(
                 f'<text{css_class} x="{px:.1f}" y="{py:.1f}">{escape(glyph)}{motion}</text>'
             )
             if flowing:
                 buckets[(phase, level)].append(
-                    f'<text class="still" x="{px:.1f}" y="{py:.1f}">{escape(glyph)}</text>'
+                    f'<text class="{tone} still" x="{px:.1f}" y="{py:.1f}">{escape(glyph)}</text>'
                 )
     return ''.join(
         f'<g class="gas p{phase}" opacity="{0.88 + level * 0.04:.2f}">' + ''.join(cells) + '</g>'
@@ -146,7 +156,7 @@ def particles(config: Config) -> str:
         radius, phase = rng.uniform(0.42, 0.94), rng.uniform(0, tau)
         start_x, start_y = orbit(radius, phase, config)
         elements.append(
-            f'<text x="{start_x:.2f}" y="{start_y:.2f}" opacity="1">'
+            f'<text class="tone{index % 3}" x="{start_x:.2f}" y="{start_y:.2f}" opacity="1">'
             f'{escape(".:+*"[index % 4])}{orbital_animation(radius, phase, config)}</text>'
         )
     return ''.join(elements)
@@ -157,6 +167,13 @@ def generate(config: Config) -> str:
     scale = min(config.width / 2.16, config.height / 1.38)
     hole = scale * 0.235
     period = config.duration / max(1, round(config.speed))
+    warm_light = config.palette_light.split(',')
+    warm_dark = config.palette_dark.split(',')
+    palette_styles = ''.join(
+        f'.tone{i}{{fill:{color}}}' for i, color in enumerate(warm_light)
+    ) + '@media(prefers-color-scheme:dark){' + ''.join(
+        f'.tone{i}{{fill:{color}}}' for i, color in enumerate(warm_dark)
+    ) + '}'
     styles = (
         f':root{{--ink:{config.light}}}'
         '@media(prefers-color-scheme:dark){:root{--ink:' + config.dark + '}}'
@@ -181,7 +198,7 @@ def generate(config: Config) -> str:
         '<desc id="desc">An inclined accretion disk, orbiting ASCII particles and lensed arcs '
         'around an empty shadow. Artistic geometry, not a physical simulation. '
         'Visual inspiration: Astro ASCII by Kenny (kenny2077), MIT; independently implemented.</desc>'
-        f'<style>{styles}</style><defs><clipPath id="outside"><path clip-rule="evenodd" '
+        f'<style>{styles}{palette_styles}</style><defs><clipPath id="outside"><path clip-rule="evenodd" '
         f'd="{clip}"/></clipPath></defs><g clip-path="url(#outside)">'
         + texture(config) + '<g class="orbit">' + particles(config) + '</g></g></svg>\n'
     )
@@ -198,7 +215,10 @@ def parse_args() -> tuple[Config, Path]:
         parser.add_argument(f'--{name}', type=float, default=getattr(defaults, name))
     for name in ('light', 'dark'):
         parser.add_argument('--' + name.replace('_', '-'), dest=name, default=getattr(defaults, name), help='Ink color: #RRGGBB')
-    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'assets/black-hole.svg')
+    for name in ('palette_light', 'palette_dark'):
+        parser.add_argument('--' + name.replace('_', '-'), dest=name, default=getattr(defaults, name),
+                            help='Three #RRGGBB colors, comma-separated: copper, amber, highlight')
+    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'assets/black-hole-color.svg')
     args = vars(parser.parse_args())
     output = args.pop('output')
     config = Config(**args)
@@ -213,6 +233,10 @@ def parse_args() -> tuple[Config, Path]:
         parser.error('duration must be 1..600 seconds and speed > 0 and <= 8')
     if any(not re.fullmatch(r'#[0-9a-fA-F]{6}', color) for color in (config.light, config.dark)):
         parser.error('palette colors must use #RRGGBB')
+    for palette in (config.palette_light, config.palette_dark):
+        colors = palette.split(',')
+        if len(colors) != 3 or any(not re.fullmatch(r'#[0-9a-fA-F]{6}', color) for color in colors):
+            parser.error('each palette must contain exactly three comma-separated #RRGGBB colors')
     return config, output
 
 

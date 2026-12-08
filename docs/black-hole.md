@@ -1,6 +1,6 @@
 # Buraco negro ASCII
 
-O perfil usa `assets/black-hole.svg`, gerado por `scripts/generate_black_hole.py`
+O perfil usa `assets/black-hole-color.svg`, gerado por `scripts/generate_black_hole.py`
 com a biblioteca padrão do Python. No README, somente a imagem inicial foi
 substituída; o GIF original continua no repositório. A imagem mede 480 × 300 e
 é apresentada com 320 × 200 pixels, alinhada à direita.
@@ -31,7 +31,7 @@ células da textura. `--inclination` vai de 0° (disco frontal) a 85°.
 `--duration` é o ciclo global em segundos. `--speed` ajusta as velocidades antes
 da quantização em voltas inteiras: pequenas alterações podem dar o mesmo resultado.
 `--light` e `--dark` são as cores da tinta nos respectivos temas; use tons de
-cinza para conservar a paleta monocromática. A semente fixa torna a saída
+cinza para o anel central. O disco usa as paletas quentes descritas abaixo. A semente fixa torna a saída
 reproduzível. `--output caminho.svg` permite gerar outra versão sem alterar a padrão.
 
 ## Matemática e movimento
@@ -68,7 +68,7 @@ metodológica creditada a bas3line/ascii. Sua textura de gás gira em ciclos fec
 
 Este gerador tem implementação independente: não copia código, texturas,
 fotografias ou arquivos da referência. Adapta a direção visual para ASCII
-imprimível, monocromia, transparência e SVG compacto. Não reproduz fielmente o
+imprimível, cores quentes, transparência e SVG compacto. Não reproduz fielmente o
 traçado relativístico nem a paleta colorida da referência. Os créditos também
 estão nos metadados do SVG, sem acrescentar texto visível ao perfil.
 
@@ -101,7 +101,7 @@ resultado. Sem commit/push, o perfil remoto continua exibindo o GIF antigo.
 - Curvas fechadas e tangentes de junção verificadas numericamente.
 - Renderização estática verificada com librsvg nos dois tons de tinta sobre fundos claro/escuro.
 - Transparência e ausência de scripts/recursos externos verificadas.
-- SVG padrão: aproximadamente 155 KB; o tamanho exato aparece ao regenerar.
+- SVG padrão: aproximadamente 165 KB; o tamanho exato aparece ao regenerar.
 - Firefox disponível no ambiente encerrou com código 139 no modo headless;
   Chromium e Playwright não estão disponíveis para uma validação automatizada.
   Fluidez em navegador e renderização como `<img>` no GitHub **ainda não foram confirmadas**.
@@ -119,14 +119,29 @@ e 28 partículas. O arquivo publicado foi inspecionado e continha CSS e SMIL;
 a revisão nova foi validada estruturalmente, mas ainda precisa ser publicada e
 conferida como imagem no perfil. Não foi realizado commit ou push automático.
 
-## Endereço do SVG no perfil
+## Cor sem alteração da forma
 
-O README aponta para o SVG do commit `7254954c75185777b3585d4ef99a976e5b675fdb`,
-que contém as 272 animações. Na verificação, o endereço baseado em `main` ainda
-entregava a versão anterior (28 animações), enquanto o endereço do commit
-entregava a nova versão. Acrescentar um parâmetro de versão à URL não resolveu
-na verificação. O endereço imutável evita essa divergência de cache.
+A saída atual é `assets/black-hole-color.svg`. O SVG monocromático anterior é
+preservado em `assets/black-hole.svg`. O README usa o novo nome para evitar
+reutilizar o endereço da versão antiga em cache; dimensões e alinhamento são iguais.
 
-Ao regenerar e publicar uma nova arte, atualize também o SHA no endereço da
-imagem do README para o commit que contém o novo SVG. Regenerar o arquivo local
-não atualiza automaticamente uma URL fixada em um commit anterior.
+A referência cromática é a [visualização de buraco negro da NASA](https://science.nasa.gov/universe/black-hole-week/):
+cobre nas regiões tênues, laranja no disco e dourado claro nas mais brilhantes.
+O anel mais interno conserva preto/branco conforme o tema, e o centro continua
+transparente. Essas cores são artísticas, não uma medição de temperatura ou
+simulação de emissão. Nenhuma fotografia foi incorporada.
+
+As opções `--palette-light` e `--palette-dark` aceitam três cores hexadecimais
+separadas por vírgulas, na ordem cobre, laranja e destaque:
+
+```bash
+python3 scripts/generate_black_hole.py \
+  --palette-light '#a13e1a,#bf650e,#856014' \
+  --palette-dark '#c95726,#ff9f43,#ffe4b5'
+```
+
+A revisão compara o XML antigo e o novo removendo somente estilos e classes
+de cor: geometria, caracteres, coordenadas, opacidades, recorte, órbitas e tempos
+permanecem idênticos. A renderização estática das duas paletas foi conferida
+sobre fundos claro e escuro. A animação colorida publicada ainda depende de
+commit e push autorizados pelo usuário.

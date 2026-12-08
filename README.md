@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/MoisesMayyer/MoisesMayyer/7254954c75185777b3585d4ef99a976e5b675fdb/assets/black-hole.svg" alt="Animated ASCII black hole with an inclined accretion disk" width="320" height="200" align="right" />
+<img src="assets/black-hole-color.svg" alt="Animated ASCII black hole with an inclined accretion disk" width="320" height="200" align="right" />
 
 # Moises Mayer
 
